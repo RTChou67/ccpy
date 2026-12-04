@@ -132,6 +132,32 @@ if host_machine.system() == 'darwin' and blas_name == 'openblas'
   omp_dep = declare_dependency(compile_args: '-fopenmp', dependencies: libomp)
 endif
 
+# Meson 1.12 may reject Fortran OpenMP when its header probe cannot find
+# omp.h or omp_lib.h. Our GNU Fortran kernels use the omp_lib module
+# instead. Verify actual Fortran compilation and linkage, not C headers.
+# Keep the special Darwin/OpenBLAS runtime choice above unchanged.
+if not omp_dep.found() and host_machine.system() == 'linux' and ff.get_id() == 'gcc'
+  omp_flag = '-fopenmp'
+  if ff.links('''
+program probe
+  use omp_lib
+  implicit none
+  integer :: n
+  n = 0
+  !$omp parallel reduction(+:n)
+  n = n + 1
+  !$omp end parallel
+  if (n < 1 .or. omp_get_max_threads() < 1) stop 1
+end program probe
+''', args: [omp_flag], name: 'GNU Fortran OpenMP module and runtime')
+    omp_dep = declare_dependency(
+      compile_args: [omp_flag],
+      link_args: [omp_flag],
+    )
+    message('Using verified GNU Fortran OpenMP flags (header probe fallback)')
+  endif
+endif
+
 if not omp_dep.found()
   error('An OpenMP-capable Fortran toolchain is required by the selected CC kernels.')
 endif
