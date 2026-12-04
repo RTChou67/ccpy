@@ -12,5 +12,5 @@ option('libint2_prefix', type: 'string', value: '',
                      'for gradients). By default it is searched for in $LIBINT2_ROOT, ' +
                      '$CONDA_PREFIX, the Python prefix, Homebrew and /usr.')
 
-option('enable_libint', type: 'boolean', value: true,
+option('enable_libint', type: 'boolean', value: false,
         description: 'Build the native Libint2 AO integral extension (disable for external integrals)')
