@@ -2,7 +2,12 @@
 
 # Import the specific modules that form the CCpy API here
 #from . import *
+from ccpy.integrals.molecule import Molecule
+from ccpy.scf import RHF, RKS, ROHF, UHF, UKS
+from ccpy.methods import *
+from ccpy.optimize import IRCBranch, IRCResult, run_irc
 from ccpy.drivers.driver import Driver
+from ccpy.drivers.adaptive import AdaptDriver, AdaptEOMDriver, AdaptEOMDriverSS
 from ccpy.utilities.pspace import (get_active_triples_pspace,
                                    get_active_triples_quadruples_pspace,
                                    get_active_3h2p_pspace,

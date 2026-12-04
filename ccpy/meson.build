@@ -1,21 +1,37 @@
-py3.install_sources(['__init__.py', '_version.py'], subdir: 'ccpy')
+python_sources = [
+  '__init__.py',
+  '_version.py',
+]
 
-# PySCF/FCIDUMP supplies the molecular Hamiltonian; no native AO integrals,
-# SCF, DFT, gradients, geometry optimization, or object-oriented SCF API.
+py3.install_sources(
+    python_sources,
+    subdir: 'ccpy'
+)
+
 subdir('cc')
+subdir('adc')
 subdir('cholesky')
 subdir('constants')
+subdir('density')
+subdir('dft')
 subdir('drivers')
 subdir('energy')
+subdir('eomcc')
+subdir('eom_guess')
+subdir('extcorr')
+subdir('extrapolation')
+subdir('gradients')
 subdir('hbar')
+subdir('integrals')
 subdir('interfaces')
 subdir('left')
 subdir('lib')
+subdir('lrcc')
+subdir('mbpt')
+subdir('methods')
 subdir('models')
+subdir('scf')
+subdir('moments')
+subdir('mrcc')
+subdir('optimize')
 subdir('utilities')
-
-# Driver imports these registries at module load time. Do not install the
-# corresponding EOM/LR implementations in the FDRS-only distribution.
-foreach pkg : ['eomcc', 'eom_guess', 'lrcc']
-  py3.install_sources(pkg / '__init__.py', subdir: 'ccpy' / pkg)
-endforeach

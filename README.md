@@ -1,5 +1,3 @@
-> **FDRS fork:** this is a trimmed, PySCF-based CC solver build. See [installation and scope](README-FDRS.md). Upstream documentation below describes features not installed by this fork.
-
 
 # CCpy: A coupled-cluster package written in Python.
 

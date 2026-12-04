@@ -1,4 +1,4 @@
-"""Smoke test for the trimmed PySCF-only ground-state backend."""
+"""Smoke test for the PySCF ground-state backend (with or without native AO integrals)."""
 import itertools
 import numpy as np
 from pyscf import gto, scf, lib

@@ -9,6 +9,7 @@ import re
 
 import numpy as np
 
+from ccpy.integrals._backend import require_libint
 from ccpy.integrals.atom_data import ATOM_DATA, ATOM_SYMBOL_TO_Z, ANGSTROM_TO_BOHR, Z_TO_ATOM_SYMBOL
 from ccpy.integrals.linalg import canonical_orth
 from ccpy.integrals.symmetry import PGSymmetryDetector, rotation_mat
@@ -67,6 +68,7 @@ class Molecule:
         df_direct=None,
         verbose=True,
     ):
+        require_libint()
         unit = unit.lower()
         if unit not in ("angstrom", "bohr"):
             raise ValueError(f"unit must be 'angstrom' or 'bohr', got {unit}.")

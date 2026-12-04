@@ -1,45 +1,49 @@
-# CCpy: FDRS-only build
+# CCpy with optional native AO integrals
 
-This fork builds the ground-state coupled-cluster backend for FDRS.
-Use PySCF for mean-field calculations and molecular integrals. The retained
-solver entry point is `ccpy.Driver.from_pyscf`; CCSD, CCSDT, CCSDTQ,
-CCSDT(P) and CCSDTQ(P) (including the existing selected Cholesky variants)
-are the intended methods. Full high-rank calculations are retained for
-small-system verification. The upstream solver equations and Fortran
-kernels are unchanged.
+This fork retains the upstream CCpy Python modules, method registries and complete
+Fortran kernels. The only optional compiled extension is `ccpy.integrals._libint`.
+The default build (`-Denable_libint=true`) retains native SCF/DFT, AO integrals and
+native-reference gradients, just as upstream. The disabled build still installs
+the Python modules for those features, but operations requiring the absent AO
+backend report an explicit ImportError. It does not substitute another integral
+engine for native SCF or analytic gradients.
 
-Native Libint2/Eigen/nanobind AO integrals, native SCF/DFT, gradients,
-optimization, EOM/LR, and the new native-SCF object-oriented API are
-not part of the installed backend. Original sources remain in the fork.
-The legacy Driver class still contains methods for features outside this
-build; their presence does not imply support. GAMESS parsing is optional.
+For FDRS, use external PySCF integrals via `Driver.from_pyscf` (or FCIDUMP).
+CCSDT(P), CCSDTQ(P), Cholesky variants, adaptive CC(P;Q), moment corrections,
+left-CC, EOM, LR and other post-HF modules remain in the build.
 
-## Install (Linux, LP64 BLAS/LAPACK)
+## Build
 
-Install a C compiler, GFortran (with OpenMP), pkg-config, and a working
-BLAS/LAPACK development library. OpenBLAS is preferred, but the ordinary
-system BLAS and LAPACK are sufficient:
+Use a C compiler, GFortran with OpenMP, and LP64 BLAS/LAPACK.
+For example, from a checkout:
 
-    sudo apt install gcc gfortran pkg-config libblas-dev liblapack-dev
+    python -m pip install '.[pyscf]' --config-settings=setup-args=-Denable_libint=false
 
-In a Pixi/conda-forge environment, the compiler and `libblas`, `liblapack`
-with an LP64 implementation may instead come from the environment.
+or
 
-    uv pip install 'coupled-cluster-py[pyscf] @ git+https://github.com/RTChou67/ccpy.git'
+    uv pip install 'coupled-cluster-py[pyscf] @ git+https://github.com/RTChou67/ccpy.git' -Csetup-args=-Denable_libint=false
 
-For a local checkout and explicit system library selection:
+No Libint2, Eigen3 or C++ compiler is needed when disabled. Nanobind remains a
+PEP 517 build dependency for the default full build, but is not compiled in the
+disabled build. Enable Libint explicitly with `-Denable_libint=true` and provide
+the required SDK. Standard LP64 system BLAS/LAPACK remain supported as before.
 
-    uv pip install '.[pyscf]' --config-setting=setup-args=-Dblas=blas --config-setting=setup-args=-Dlapack=lapack
+The `fdrs-no-libint` branch differs only in the default value of
+`enable_libint`, allowing a direct Git dependency in Pixi without needing to
+pass PEP 517 config settings.
 
-No Libint2, Eigen3, C++ compiler, or nanobind is required by this build.
-BLAS/LAPACK are still linked by the Fortran extension. Do not link an
-ILP64 provider against the existing default-integer Fortran kernels.
+## Tests
 
-## Validation after building
+From outside the source checkout (to import the installed wheel):
 
-    uv pip install pytest
-    python -m pytest tests/test_fdrs_minimal.py -q
+    python -m pytest --import-mode=importlib /path/to/ccpy/tests/test_optional_libint.py /path/to/ccpy/tests/test_fdrs_minimal.py -q
 
-This test exercises CCSD, CCSDT, CCSDTQ and full/partial P spaces through
-the PySCF interface, including empty spin blocks. The fork has not yet
-been built end to end in the development sandbox.
+The first test checks the post-HF module surface and optional backend;
+the second exercises full and selected CC energies via PySCF. For additional
+numerical checks of the restored adaptive selection and moment corrections:
+
+    python -m pytest --import-mode=importlib /path/to/ccpy/tests/f2/test_adaptive_f2.py::test_adaptive_f2 /path/to/ccpy/tests/f2/test_adaptive_chol_f2.py::test_adaptive_f2 -q
+
+Run the complete upstream suite for the enabled build. Native AO-dependent
+tests require the enabled build. Full compilation and numerical regression are
+required before using either build for production results.

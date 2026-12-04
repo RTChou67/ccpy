@@ -16,16 +16,27 @@ THIRD_PARTY_NOTICES.md.
 
 import numpy as np
 
-from ccpy.integrals import _libint as ints
+from ccpy.integrals._backend import HAS_LIBINT, require_libint
 
-LIBINT2_MAX_AM = ints.libint2_max_am
+if HAS_LIBINT:
+    from ccpy.integrals import _libint as ints
+    LIBINT2_MAX_AM = ints.libint2_max_am
+
+
+def __getattr__(name):
+    if name == "LIBINT2_MAX_AM":
+        return require_libint().libint2_max_am
+    if name == "ints":
+        return require_libint()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 def _check_am(max_l, integral_name):
-    if max_l > LIBINT2_MAX_AM:
+    max_am = require_libint().libint2_max_am
+    if max_l > max_am:
         raise NotImplementedError(
             f"{integral_name} integrals need angular momentum {max_l}, but the libint2 "
-            f"library ccpy was built against supports up to {LIBINT2_MAX_AM}."
+            f"library ccpy was built against supports up to {max_am}."
         )
 
 
@@ -80,7 +91,7 @@ def _max_l(*bases):
 # Scalars
 def nuclear_repulsion(molecule):
     """Point-charge nuclear repulsion energy."""
-    return ints.nuclear_repulsion(molecule.atoms)
+    return require_libint().nuclear_repulsion(molecule.atoms)
 
 
 def nuclear_repulsion_deriv(molecule):
@@ -102,21 +113,21 @@ def overlap(molecule, basis1=None, basis2=None):
     r"""S_{mn} = <m|n>."""
     basis1, basis2 = _parse_basis_args_1e(molecule, basis1, basis2)
     _check_am(_max_l(basis1, basis2), "Overlap")
-    return ints.overlap(basis1, basis2)
+    return require_libint().overlap(basis1, basis2)
 
 
 def kinetic(molecule, basis1=None, basis2=None):
     r"""T_{mn} = <m|-\nabla^2/2|n>."""
     basis1, basis2 = _parse_basis_args_1e(molecule, basis1, basis2)
     _check_am(_max_l(basis1, basis2), "Kinetic")
-    return ints.kinetic(basis1, basis2)
+    return require_libint().kinetic(basis1, basis2)
 
 
 def nuclear(molecule, basis1=None, basis2=None):
     r"""V_{mn} = <m| -\sum_A Z_A / |r - R_A| |n> (point nuclei)."""
     basis1, basis2 = _parse_basis_args_1e(molecule, basis1, basis2)
     _check_am(_max_l(basis1, basis2), "Nuclear attraction")
-    return ints.nuclear(basis1, basis2, molecule.atoms)
+    return require_libint().nuclear(basis1, basis2, molecule.atoms)
 
 
 def hcore(molecule, basis1=None, basis2=None):
@@ -129,21 +140,21 @@ def emultipole1(molecule, basis1=None, basis2=None, origin=None):
     about ``origin`` (default: the coordinate origin)."""
     basis1, basis2 = _parse_basis_args_1e(molecule, basis1, basis2)
     _check_am(_max_l(basis1, basis2), "Multipole")
-    return ints.emultipole1(basis1, basis2, [0.0] * 3 if origin is None else list(origin))
+    return require_libint().emultipole1(basis1, basis2, [0.0] * 3 if origin is None else list(origin))
 
 
 def emultipole2(molecule, basis1=None, basis2=None, origin=None):
     """[S, x, y, z, xx, xy, xz, yy, yz, zz]: multipole integrals up to quadrupoles."""
     basis1, basis2 = _parse_basis_args_1e(molecule, basis1, basis2)
     _check_am(_max_l(basis1, basis2), "Multipole")
-    return ints.emultipole2(basis1, basis2, [0.0] * 3 if origin is None else list(origin))
+    return require_libint().emultipole2(basis1, basis2, [0.0] * 3 if origin is None else list(origin))
 
 
 def emultipole3(molecule, basis1=None, basis2=None, origin=None):
     """Multipole integrals up to octupoles (20 matrices, libint2 ordering)."""
     basis1, basis2 = _parse_basis_args_1e(molecule, basis1, basis2)
     _check_am(_max_l(basis1, basis2), "Multipole")
-    return ints.emultipole3(basis1, basis2, [0.0] * 3 if origin is None else list(origin))
+    return require_libint().emultipole3(basis1, basis2, [0.0] * 3 if origin is None else list(origin))
 
 
 
@@ -151,21 +162,21 @@ def opVop(molecule, basis1=None, basis2=None):
     r"""Small-component nuclear potential [p.Vp, (pxVp)_x, (pxVp)_y, (pxVp)_z]."""
     basis1, basis2 = _parse_basis_args_1e(molecule, basis1, basis2)
     _check_am(_max_l(basis1, basis2), "opVop")
-    return ints.opVop(basis1, basis2, molecule.atoms)
+    return require_libint().opVop(basis1, basis2, molecule.atoms)
 
 
 def erf_nuclear(molecule, omega, basis1=None, basis2=None):
     r"""Long-range nuclear attraction with erf(omega r)/r."""
     basis1, basis2 = _parse_basis_args_1e(molecule, basis1, basis2)
     _check_am(_max_l(basis1, basis2), "erf-attenuated nuclear")
-    return ints.erf_nuclear(basis1, basis2, (omega, molecule.atoms))
+    return require_libint().erf_nuclear(basis1, basis2, (omega, molecule.atoms))
 
 
 def erfc_nuclear(molecule, omega, basis1=None, basis2=None):
     r"""Short-range nuclear attraction with erfc(omega r)/r."""
     basis1, basis2 = _parse_basis_args_1e(molecule, basis1, basis2)
     _check_am(_max_l(basis1, basis2), "erfc-attenuated nuclear")
-    return ints.erfc_nuclear(basis1, basis2, (omega, molecule.atoms))
+    return require_libint().erfc_nuclear(basis1, basis2, (omega, molecule.atoms))
 
 
 # One-electron derivative integrals (contracted with a weight matrix)
@@ -181,7 +192,7 @@ def overlap_deriv(molecule, weights, basis1=None, basis2=None):
     basis1, basis2 = _parse_basis_args_1e(molecule, basis1, basis2)
     _check_am(_max_l(basis1, basis2), "Overlap derivative")
     W = _check_weights(weights, (basis1.size, basis2.size), "overlap")
-    return ints.overlap_deriv(basis1, basis2, W, molecule.atoms)
+    return require_libint().overlap_deriv(basis1, basis2, W, molecule.atoms)
 
 
 def kinetic_deriv(molecule, weights, basis1=None, basis2=None):
@@ -189,7 +200,7 @@ def kinetic_deriv(molecule, weights, basis1=None, basis2=None):
     basis1, basis2 = _parse_basis_args_1e(molecule, basis1, basis2)
     _check_am(_max_l(basis1, basis2), "Kinetic derivative")
     W = _check_weights(weights, (basis1.size, basis2.size), "kinetic")
-    return ints.kinetic_deriv(basis1, basis2, W, molecule.atoms)
+    return require_libint().kinetic_deriv(basis1, basis2, W, molecule.atoms)
 
 
 def nuclear_deriv(molecule, weights, basis1=None, basis2=None):
@@ -198,7 +209,7 @@ def nuclear_deriv(molecule, weights, basis1=None, basis2=None):
     basis1, basis2 = _parse_basis_args_1e(molecule, basis1, basis2)
     _check_am(_max_l(basis1, basis2), "Nuclear derivative")
     W = _check_weights(weights, (basis1.size, basis2.size), "nuclear")
-    return ints.nuclear_deriv(basis1, basis2, W, molecule.atoms)
+    return require_libint().nuclear_deriv(basis1, basis2, W, molecule.atoms)
 
 
 def hcore_deriv(molecule, weights, basis1=None, basis2=None):
@@ -213,40 +224,40 @@ def coulomb_4c(molecule, basis1=None, basis2=None, basis3=None, basis4=None):
     r"""(mn|rs) in chemists' notation, shape (n1, n2, n3, n4). O(N^4) memory."""
     b1, b2, b3, b4 = _parse_basis_args_4c2e(molecule, basis1, basis2, basis3, basis4)
     _check_am(_max_l(b1, b2, b3, b4), "Four-center Coulomb")
-    return ints.coulomb_4c(b1, b2, b3, b4)
+    return require_libint().coulomb_4c(b1, b2, b3, b4)
 
 
 def coulomb_4c_diagonal(molecule):
     r"""(mn|mn) for all orbital-basis function pairs, shape (nbf, nbf)."""
     _check_am(molecule.basis.max_l, "Four-center Coulomb")
-    return ints.coulomb_4c_diagonal(molecule.basis)
+    return require_libint().coulomb_4c_diagonal(molecule.basis)
 
 
 def coulomb_4c_shell_column(molecule, shell3, shell4):
     r"""(mn|rs) for all m, n and the functions r, s of two shells, shape (nbf, nbf, n3, n4)."""
     _check_am(molecule.basis.max_l, "Four-center Coulomb")
-    return ints.coulomb_4c_shell_column(molecule.basis, shell3, shell4)
+    return require_libint().coulomb_4c_shell_column(molecule.basis, shell3, shell4)
 
 
 def coulomb_3c(molecule, basis1=None, basis2=None, basis3=None):
     r"""(P|mn), shape (naux, n2, n3)."""
     b1, b2, b3 = _parse_basis_args_3c2e(molecule, basis1, basis2, basis3)
     _check_am(_max_l(b1, b2, b3), "Three-center Coulomb")
-    return ints.coulomb_3c(b1, b2, b3)
+    return require_libint().coulomb_3c(b1, b2, b3)
 
 
 def coulomb_3c_by_shell(molecule, shell_slices, basis1=None, basis2=None, basis3=None):
     r"""(P|mn) for the shell ranges [(P0, P1), (m0, m1), (n0, n1)]."""
     b1, b2, b3 = _parse_basis_args_3c2e(molecule, basis1, basis2, basis3)
     _check_am(_max_l(b1, b2, b3), "Three-center Coulomb")
-    return ints.coulomb_3c_by_shell(b1, b2, b3, shell_slices)
+    return require_libint().coulomb_3c_by_shell(b1, b2, b3, shell_slices)
 
 
 def coulomb_2c(molecule, basis1=None, basis2=None):
     r"""(P|Q), shape (n1, n2)."""
     b1, b2 = _parse_basis_args_2c2e(molecule, basis1, basis2)
     _check_am(_max_l(b1, b2), "Two-center Coulomb")
-    return ints.coulomb_2c(b1, b2)
+    return require_libint().coulomb_2c(b1, b2)
 
 
 
@@ -254,31 +265,31 @@ def coulomb_3c_opVop(molecule, basis1=None, basis2=None, basis3=None):
     r"""\sum_P (P|(sigma.p m)(sigma.p n)) in scalar, x, y, z Pauli-component order."""
     b1, b2, b3 = _parse_basis_args_3c2e(molecule, basis1, basis2, basis3)
     _check_am(_max_l(b1, b2, b3), "Three-center opVop")
-    return ints.coulomb_3c_opVop(b1, b2, b3)
+    return require_libint().coulomb_3c_opVop(b1, b2, b3)
 
 
 def erf_coulomb_3c(molecule, omega, basis1=None, basis2=None, basis3=None):
     b1, b2, b3 = _parse_basis_args_3c2e(molecule, basis1, basis2, basis3)
     _check_am(_max_l(b1, b2, b3), "erf-attenuated three-center Coulomb")
-    return ints.erf_coulomb_3c(b1, b2, b3, omega)
+    return require_libint().erf_coulomb_3c(b1, b2, b3, omega)
 
 
 def erf_coulomb_2c(molecule, omega, basis1=None, basis2=None):
     b1, b2 = _parse_basis_args_2c2e(molecule, basis1, basis2)
     _check_am(_max_l(b1, b2), "erf-attenuated two-center Coulomb")
-    return ints.erf_coulomb_2c(b1, b2, omega)
+    return require_libint().erf_coulomb_2c(b1, b2, omega)
 
 
 def erfc_coulomb_3c(molecule, omega, basis1=None, basis2=None, basis3=None):
     b1, b2, b3 = _parse_basis_args_3c2e(molecule, basis1, basis2, basis3)
     _check_am(_max_l(b1, b2, b3), "erfc-attenuated three-center Coulomb")
-    return ints.erfc_coulomb_3c(b1, b2, b3, omega)
+    return require_libint().erfc_coulomb_3c(b1, b2, b3, omega)
 
 
 def erfc_coulomb_2c(molecule, omega, basis1=None, basis2=None):
     b1, b2 = _parse_basis_args_2c2e(molecule, basis1, basis2)
     _check_am(_max_l(b1, b2), "erfc-attenuated two-center Coulomb")
-    return ints.erfc_coulomb_2c(b1, b2, omega)
+    return require_libint().erfc_coulomb_2c(b1, b2, omega)
 
 
 # Two-electron derivative integrals (contracted with weights)
@@ -291,7 +302,7 @@ def coulomb_3c_deriv(molecule, W3, basis1=None, basis2=None, basis3=None):
         raise ValueError(
             f"Expected W3 of shape {(b1.size, b2.size, b3.size)}, got {W3.shape}."
         )
-    return ints.coulomb_3c_deriv(b1, b2, b3, W3, molecule.atoms)
+    return require_libint().coulomb_3c_deriv(b1, b2, b3, W3, molecule.atoms)
 
 
 def cholesky_3c_deriv(molecule, W3, pivots):
@@ -302,7 +313,7 @@ def cholesky_3c_deriv(molecule, W3, pivots):
     _check_am(molecule.basis.max_l, "Four-center Coulomb derivative")
     W3 = np.ascontiguousarray(W3, dtype=float)
     pivots = [(int(r), int(s)) for r, s in pivots]
-    return ints.cholesky_3c_deriv(molecule.basis, W3, pivots, molecule.atoms)
+    return require_libint().cholesky_3c_deriv(molecule.basis, W3, pivots, molecule.atoms)
 
 
 def cholesky_2c_deriv(molecule, W2, pivots):
@@ -311,7 +322,7 @@ def cholesky_2c_deriv(molecule, W2, pivots):
     _check_am(molecule.basis.max_l, "Four-center Coulomb derivative")
     W2 = np.ascontiguousarray(W2, dtype=float)
     pivots = [(int(r), int(s)) for r, s in pivots]
-    return ints.cholesky_2c_deriv(molecule.basis, W2, pivots, molecule.atoms)
+    return require_libint().cholesky_2c_deriv(molecule.basis, W2, pivots, molecule.atoms)
 
 
 def coulomb_4c_deriv(molecule, W4, symmetrize=True):
@@ -331,7 +342,7 @@ def coulomb_4c_deriv(molecule, W4, symmetrize=True):
         W4 = 0.5 * (W4 + W4.transpose(1, 0, 2, 3))
         W4 = 0.5 * (W4 + W4.transpose(0, 1, 3, 2))
         W4 = 0.5 * (W4 + W4.transpose(2, 3, 0, 1))
-    return ints.coulomb_4c_deriv(basis, np.ascontiguousarray(W4), molecule.atoms)
+    return require_libint().coulomb_4c_deriv(basis, np.ascontiguousarray(W4), molecule.atoms)
 
 
 def attenuated_coulomb_3c_deriv(molecule, W3, omega, basis1=None, basis2=None, basis3=None):
@@ -339,7 +350,7 @@ def attenuated_coulomb_3c_deriv(molecule, W3, omega, basis1=None, basis2=None, b
     b1, b2, b3 = _parse_basis_args_3c2e(molecule, basis1, basis2, basis3)
     _check_am(_max_l(b1, b2, b3), "Attenuated three-center Coulomb derivative")
     W3 = np.ascontiguousarray(W3, dtype=float)
-    return ints.attenuated_coulomb_3c_deriv(b1, b2, b3, W3, molecule.atoms, omega < 0, abs(omega))
+    return require_libint().attenuated_coulomb_3c_deriv(b1, b2, b3, W3, molecule.atoms, omega < 0, abs(omega))
 
 
 def attenuated_coulomb_2c_deriv(molecule, W2, omega, basis1=None, basis2=None):
@@ -347,7 +358,7 @@ def attenuated_coulomb_2c_deriv(molecule, W2, omega, basis1=None, basis2=None):
     b1, b2 = _parse_basis_args_2c2e(molecule, basis1, basis2)
     _check_am(_max_l(b1, b2), "Attenuated two-center Coulomb derivative")
     W2 = np.ascontiguousarray(W2, dtype=float)
-    return ints.attenuated_coulomb_2c_deriv(b1, b2, W2, molecule.atoms, omega < 0, abs(omega))
+    return require_libint().attenuated_coulomb_2c_deriv(b1, b2, W2, molecule.atoms, omega < 0, abs(omega))
 
 
 def coulomb_2c_deriv(molecule, W2, basis1=None, basis2=None):
@@ -357,7 +368,7 @@ def coulomb_2c_deriv(molecule, W2, basis1=None, basis2=None):
     W2 = np.ascontiguousarray(W2)
     if W2.shape != (b1.size, b2.size):
         raise ValueError(f"Expected W2 of shape {(b1.size, b2.size)}, got {W2.shape}.")
-    return ints.coulomb_2c_deriv(b1, b2, W2, molecule.atoms)
+    return require_libint().coulomb_2c_deriv(b1, b2, W2, molecule.atoms)
 
 
 # Basis functions on a grid
@@ -367,15 +378,15 @@ def basis_at_points(molecule, points, basis=None, deriv=0, shells=()):
     with ``deriv=2``, (10, npoints, nbf), followed by xx, xy, xz, yy, yz, zz. ``shells``
     restricts the functions to those of the listed shells (in that order)."""
     basis = molecule.basis if basis is None else basis
-    ao = ints.basis_on_grid(basis, np.ascontiguousarray(points, dtype=float), deriv, list(shells))
+    ao = require_libint().basis_on_grid(basis, np.ascontiguousarray(points, dtype=float), deriv, list(shells))
     return ao[0] if deriv == 0 else ao
 
 
 def shell_extents(molecule, threshold=1.0e-12, basis=None):
     """Radius (bohr) beyond which all functions of each shell are below ``threshold``."""
-    return np.array(ints.shell_extents(molecule.basis if basis is None else basis, threshold))
+    return np.array(require_libint().shell_extents(molecule.basis if basis is None else basis, threshold))
 
 
 def orbitals_at_points(molecule, points, C, basis=None):
     """Values of the orbitals with AO coefficients ``C`` at ``points``."""
-    return ints.orbitals_at_points(molecule.basis if basis is None else basis, points, C)
+    return require_libint().orbitals_at_points(molecule.basis if basis is None else basis, points, C)

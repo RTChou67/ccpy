@@ -11,6 +11,7 @@ requires = [
     # redistributors can do this by installing the numpy version they like and
     # disabling build isolation.
     "numpy>=2.0.0",
+    "nanobind>=2.0",
 ]
 
 [project]
@@ -34,8 +35,9 @@ requires-python = ">=3.10"
 dependencies = [
     "numpy>=2.0",
     "scipy>=1.15",  # scipy.integrate.lebedev_rule (DFT grids)
-    "h5py",
+    "cclib",
     "psutil",
+    "pysisyphus",
 ] # keep in sync with `min_numpy_version` in meson.build
 readme = "README.md"
 classifiers = [
@@ -59,7 +61,6 @@ classifiers = [
 
 [project.optional-dependencies]
 pyscf = ["pyscf"]
-gamess = ["cclib"]
 test = ["pytest", "pyscf", "meson", 'ninja; sys_platform != "emscripten"']
 doc = []
 dev = ["ruff>=0.0.292"]

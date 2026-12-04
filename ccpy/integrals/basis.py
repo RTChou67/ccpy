@@ -13,7 +13,17 @@ import os
 
 import numpy as np
 
-from ccpy.integrals._libint import Basis, Shell
+from ccpy.integrals._backend import HAS_LIBINT, require_libint
+
+if HAS_LIBINT:
+    from ccpy.integrals._libint import Basis, Shell
+
+
+def __getattr__(name):
+    if name in ("Basis", "Shell"):
+        return getattr(require_libint(), name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 from ccpy.integrals.atom_data import ATOM_SYMBOL_TO_Z
 from ccpy.integrals.autoaux import autoaux_electron_shells
 
@@ -74,7 +84,7 @@ def build_basis_from_dict(basis_data):
         raise ValueError(
             f"The number of shells ({len(basis_data['shells'])}) does not match nshells ({nshells})"
         )
-    basis = Basis()
+    basis = require_libint().Basis()
     for i in range(nshells):
         try:
             idata = basis_data["shells"][i]
@@ -102,7 +112,7 @@ def build_basis_from_dict(basis_data):
             ) from e
 
         basis.add(
-            Shell(
+            require_libint().Shell(
                 l,
                 exponents,
                 coefficients,
@@ -199,7 +209,7 @@ def build_basis(basis_assignment, geometry, embed_normalization_into_coefficient
         fetch_map[bset].add(Z)
 
     # set the basis name
-    basis = Basis()
+    basis = require_libint().Basis()
     basis.set_name(prefix + basis_name)
     # get the unique basis set data
     atom_basis = _get_atom_basis(fetch_map)
@@ -253,7 +263,7 @@ def decontract_basis(basis, embed_normalization_into_coefficients=True):
         The decontracted Basis object.
     """
     nsh = basis.nshells
-    basis_decon = Basis()
+    basis_decon = require_libint().Basis()
     seen = set()
     for i in range(nsh):
         sh = basis[i]
@@ -267,7 +277,7 @@ def decontract_basis(basis, embed_normalization_into_coefficients=True):
                 continue
             seen.add(key)
             basis_decon.add(
-                Shell(
+                require_libint().Shell(
                     l,
                     [alpha],
                     [1.0],
@@ -315,7 +325,7 @@ def build_sap_potential_basis(basis_name, geometry):
         embed_normalization_into_coefficients=False,
     )
 
-    density_basis = Basis()
+    density_basis = require_libint().Basis()
     density_basis.set_name(f"{basis_name}-density")
     for shell in sap_basis:
         if shell.l != 0:
@@ -327,7 +337,7 @@ def build_sap_potential_basis(basis_name, geometry):
         coefficients = np.asarray(shell.coeff, dtype=float)
         density_coefficients = -coefficients * (exponents / np.pi) ** 1.5
         density_basis.add(
-            Shell(
+            require_libint().Shell(
                 shell.l,
                 exponents,
                 density_coefficients,
@@ -478,7 +488,7 @@ def _add_atom_basis_to_basis_decontracted(
         for l in angular_momentum:
             for alpha in exponents:
                 basis.add(
-                    Shell(
+                    require_libint().Shell(
                         l,
                         [alpha],
                         [1.0],
@@ -504,7 +514,7 @@ def _add_atom_basis_to_basis(
         ):
             coefficients = list(map(float, subshell_coefficients))
             basis.add(
-                Shell(
+                require_libint().Shell(
                     l,
                     exponents,
                     coefficients,

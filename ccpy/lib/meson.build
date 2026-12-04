@@ -202,22 +202,62 @@ ccsdtq_p_kernels_lib = static_library('ccsdtq_p_kernels',
   link_with: [pspace_sort_lib],
 )
 
-# Ground-state full/selected triples and quadruples, including Cholesky
-# and the left CCSDT(P) helpers required by the legacy Driver.
 fortran_sources = [
-  'fortran/constants.f90',
-  'fortran/combinatorics.f90',
-  'fortran/reorder.f90',
+  'fortran/cc3_loops.f90',
   'fortran/cc_loops2.f90',
   'fortran/cc_loops_t4.f90',
-  'fortran/ccsdt_p_loops.f90',
+  'fortran/ccp3_adaptive_loops.f90',
+  'fortran/ccp34_adaptive_loops.f90',
+  'fortran/ccp3_loops.f90',
+  'fortran/ccp3_opt_loops.f90',
+  'fortran/ccsdpt_loops.f90',
   'fortran/ccsdt_p_chol_loops.f90',
+  'fortran/ccsdt_p_loops.f90',
   'fortran/ccsdtq_p_loops.f90',
-  'fortran/vvvv_contraction.f90',
+  'fortran/cct3_loops.f90',
+  'fortran/clusteranalysis.f90',
+  'fortran/combinatorics.f90',
+  'fortran/constants.f90',
+  'fortran/crcc24_opt_loops.f90',
+  'fortran/crcc_loops.f90',
+  'fortran/crcc23_gradient_loops.f90',
+  'fortran/creacc_loops.f90',
+  'fortran/cripcc_loops.f90',
+  'fortran/deaeom4_p_loops.f90',
+  'fortran/deaeom4_p_intermediates.f90',
+  'fortran/eaccp3_loops.f90',
+  'fortran/eaeom3_p_intermediates.f90',
+  'fortran/eaeom3_p_loops.f90',
+  'fortran/ecccp3_loops.f90',
+  'fortran/eomcc_active_loops.f90',
+  'fortran/eomccsdt_p_loops.f90',
+  'fortran/hbar_cc3.f90',
   'fortran/hbar_ccsdt_p.f90',
+  'fortran/ipccp3_loops.f90',
+  'fortran/ipeom3_p_intermediates.f90',
+  'fortran/ipeom3_p_loops.f90',
+  'fortran/ipeomt_p_loops.f90',
   'fortran/leftccsdt_p_intermediates.f90',
   'fortran/leftccsdt_p_loops.f90',
+  'fortran/lefteaeom3_p_intermediates.f90',
+  'fortran/lefteaeom3_p_loops.f90',
+  'fortran/leftipeom3_p_intermediates.f90',
+  'fortran/leftipeom3_p_loops.f90',
+  'fortran/reorder.f90',
+  'fortran/stochastic_triples_loops.f90',
+  'fortran/sumrcc_loops.f90',
+  'fortran/ccsd_p.f90',
+  'fortran/mbpt_loops.f90',
+  'fortran/vvvv_contraction.f90',
 ]
+
+# Sources whose OpenMP directives are not valid (missing private clauses); built without OpenMP
+fortran_serial_sources = [
+  'fortran/ccp3_full_correction.f90',
+  'fortran/ccp3_full_correction_high_mem.f90',
+  'fortran/eaccp3_correction.f90',
+]
+
 
 fortran_lib = static_library('fortran',
   fortran_sources,
@@ -226,9 +266,16 @@ fortran_lib = static_library('fortran',
   link_with: [pspace_sort_lib, ccsdtq_p_kernels_lib],
 )
 
+fortran_serial_lib = static_library('fortran_serial',
+  fortran_serial_sources,
+  fortran_args: '-ffree-line-length-512',
+  link_with: [pspace_sort_lib],
+)
+
+
 fortran_module = custom_target('fortran_module',
   output: ['_fortranmodule.c', '_fortran-f2pywrappers2.f90'],
-  input: fortran_sources,
+  input: fortran_sources + fortran_serial_sources,
   command: [f2py_script, '--source-root', '@SOURCE_ROOT@', '--f2py-exe', f2py, '@INPUT@', '--build-dir', '@OUTDIR@'],
   build_by_default: true
 )
@@ -239,7 +286,7 @@ py3.extension_module('_fortran',
   c_args: numpy_nodepr_api,
   include_directories: [inc_np, inc_f2py],
   dependencies: [fortranobject_dep, lapack_dep, blas_dep, omp_dep],
-  link_with:[fortran_lib, pspace_sort_lib, ccsdtq_p_kernels_lib, sort_lib],
+  link_with:[fortran_lib, fortran_serial_lib, pspace_sort_lib, ccsdtq_p_kernels_lib, sort_lib],
   link_language: 'fortran',
   install: true,
   subdir: 'ccpy/lib'

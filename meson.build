@@ -13,6 +13,10 @@ project(
   ],
 )
 
+if get_option('enable_libint')
+  add_languages('cpp', native: false, required: true)
+endif
+
 py3 = import('python').find_installation(pure: false)
 py3_dep = py3.dependency()
 
