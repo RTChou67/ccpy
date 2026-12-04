@@ -1,2 +1,3 @@
-__all__ = ["lrccsd"]
-MODULES = [module for module in __all__]
+"""Unavailable in the FDRS-only build."""
+__all__ = []
+MODULES = []
